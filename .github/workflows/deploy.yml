@@ -84,6 +84,18 @@ jobs:
             exit 1
           fi
           echo "Kalit izi: $(ssh-keygen -lf ~/.ssh/deploy_key | awk '{print $2}')"
-          ssh-keyscan -T 15 -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          host=$(printf '%s' "$DEPLOY_HOST" | tr -d '[:space:]')
+          if ! ssh-keyscan -T 20 "$host" > ~/.ssh/known_hosts 2> keyscan.log || [ ! -s ~/.ssh/known_hosts ]; then
+            cat keyscan.log
+            echo "::error::Serverga (22-port) ulanib bo'lmadi: DEPLOY_HOST to'g'rimi, server yoqiqmi, firewall SSH ni to'smayaptimi?"
+            exit 1
+          fi
           # kalit serverda faqat bitta buyruqqa ruxsat beradi: git pull + deploy/deploy.sh
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "root@$DEPLOY_HOST" deploy
+          code=0
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "root@$host" deploy || code=$?
+          case $code in
+            0) echo "Server yangilandi." ;;
+            255) echo "::error::SSH ulanmadi yoki kalit qabul qilinmadi (yuqoridagi xabar). Serverda authorized_keys ni tekshiring." ;;
+            *) echo "::error::Serverdagi yangilash xato bilan tugadi (kod $code) — yuqoridagi jurnalga qarang." ;;
+          esac
+          exit $code
