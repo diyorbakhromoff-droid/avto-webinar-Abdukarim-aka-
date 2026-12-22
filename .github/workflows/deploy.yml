@@ -68,15 +68,19 @@ jobs:
             exit 0
           fi
           install -m 700 -d ~/.ssh
-          if printf '%s' "$DEPLOY_SSH_KEY" | grep -q "BEGIN OPENSSH PRIVATE KEY"; then
-            printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          if printf '%s' "$DEPLOY_SSH_KEY" | grep -q "OPENSSH PRIVATE KEY"; then
+            # oddiy ko'rinishdagi kalit (BEGIN/END): qatorlar qanday nusxalangan bo'lsa ham qayta tiklanadi
+            body=$(printf '%s' "$DEPLOY_SSH_KEY" | sed -e 's/-----BEGIN OPENSSH PRIVATE KEY-----//' \
+                     -e 's/-----END OPENSSH PRIVATE KEY-----//' | tr -d '[:space:]')
+            { echo "-----BEGIN OPENSSH PRIVATE KEY-----"; printf '%s\n' "$body" | fold -w 70
+              echo "-----END OPENSSH PRIVATE KEY-----"; } > ~/.ssh/deploy_key
           else
             # nusxalashda qo'shilib qolgan bo'sh joy va qator ko'chishlari olib tashlanadi
             printf '%s' "$DEPLOY_SSH_KEY" | tr -d '[:space:]' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true
           fi
           chmod 600 ~/.ssh/deploy_key
           if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1; then
-            echo "::error::DEPLOY_SSH_KEY noto'g'ri — kod to'liq nusxalanmagan. Serverda «bash deploy/setup-auto-deploy.sh» ni qayta ishga tushirib, chiqqan kodni secret'ga qaytadan qo'ying."
+            echo "::error::DEPLOY_SSH_KEY noto'g'ri — kod to'liq nusxalanmagan. Serverda «cat ~/.ssh/github_deploy» chiqargan kalitni BEGIN dan END gacha to'liq nusxalab, secret'ga qaytadan qo'ying."
             exit 1
           fi
           echo "Kalit izi: $(ssh-keygen -lf ~/.ssh/deploy_key | awk '{print $2}')"
