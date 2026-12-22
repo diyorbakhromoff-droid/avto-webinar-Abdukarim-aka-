@@ -33,3 +33,4 @@ echo
 base64 -w0 "$KEY"
 echo
 echo
+echo "Kalit izi (GitHub Actions jurnalidagi «Kalit izi» bilan bir xil bo'lishi kerak): $(ssh-keygen -lf "$KEY.pub" | awk '{print $2}')"

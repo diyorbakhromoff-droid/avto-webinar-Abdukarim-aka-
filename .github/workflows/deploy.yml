@@ -68,8 +68,18 @@ jobs:
             exit 0
           fi
           install -m 700 -d ~/.ssh
-          printf '%s' "$DEPLOY_SSH_KEY" | base64 -d > ~/.ssh/deploy_key
+          if printf '%s' "$DEPLOY_SSH_KEY" | grep -q "BEGIN OPENSSH PRIVATE KEY"; then
+            printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          else
+            # nusxalashda qo'shilib qolgan bo'sh joy va qator ko'chishlari olib tashlanadi
+            printf '%s' "$DEPLOY_SSH_KEY" | tr -d '[:space:]' | base64 -d > ~/.ssh/deploy_key 2>/dev/null || true
+          fi
           chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            echo "::error::DEPLOY_SSH_KEY noto'g'ri — kod to'liq nusxalanmagan. Serverda «bash deploy/setup-auto-deploy.sh» ni qayta ishga tushirib, chiqqan kodni secret'ga qaytadan qo'ying."
+            exit 1
+          fi
+          echo "Kalit izi: $(ssh-keygen -lf ~/.ssh/deploy_key | awk '{print $2}')"
           ssh-keyscan -T 15 -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           # kalit serverda faqat bitta buyruqqa ruxsat beradi: git pull + deploy/deploy.sh
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "root@$DEPLOY_HOST" deploy
