@@ -204,6 +204,28 @@ O'z domeniga o'tish: `.env` da `APP_DOMAIN`, `ADMIN_DOMAIN`, `MINIAPP_URL`, `ADM
 `docker compose up -d`. Eski xabarlardagi tugmalar uchun `deploy/Caddyfile` oxiridagi yo'naltirishni yoqing
 (kamida 30 kun).
 
+## Avtomatik deploy (GitHub Actions)
+
+`main` ga har bir o'zgarish (Pull Request birlashtirilganda yoki to'g'ridan-to'g'ri push) bo'yicha GitHub
+`.github/workflows/deploy.yml` ni ishga tushiradi:
+
+1. **Testlar:** backend testlari (PostgreSQL bilan), admin panel va Mini App'ni tekshirib yig'ish.
+2. **Serverga chiqarish** — faqat testlar o'tsa: server `git pull` qiladi, `docker compose up -d --build`
+   (migratsiyalar o'zi), keyin API javob berayotganini tekshiradi (`deploy/deploy.sh`). Natija — Actions bo'limida.
+
+Pull Request'larda faqat testlar ishlaydi: PR sahifasida ✅ yoki ❌ ko'rinadi.
+
+**Bir martalik sozlash:**
+
+1. Serverda: `cd ~/avtowebinar && git pull && bash deploy/setup-auto-deploy.sh`
+2. GitHub → repo → Settings → Secrets and variables → Actions → New repository secret:
+   `DEPLOY_HOST` — server IP si, `DEPLOY_SSH_KEY` — skript chiqargan uzun qator (chatga yubormang).
+3. GitHub → Actions → «Test va deploy» → Run workflow — sinab ko'rish.
+
+Skript alohida SSH kalit yaratadi: u bilan serverga kirib bo'lmaydi, faqat «git pull + deploy/deploy.sh» bajariladi.
+Serverdagi kuzatiladigan fayllar qo'lda o'zgartirilsa `git pull --ff-only` to'xtaydi va deploy xato beradi —
+boshqa loyihalarning Caddy saytlari `deploy/sites/` da turadi (git'ga kirmaydi). Qo'lda: `bash deploy/deploy.sh`.
+
 ## Nima tekshirildi va nima tekshirilmadi
 
 - Backend: 86 ta avtomatik test (PostgreSQL bilan), jumladan botning `/start` → telefon → vaqt → tarif →
